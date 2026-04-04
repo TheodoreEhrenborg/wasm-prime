@@ -1,8 +1,38 @@
-<!doctype html>
-<html lang="en">
-    <head>
-        <meta charset="UTF-8">
-        <title>Prime Checker</title>
-        <link data-trunk rel="rust"/>
-    </head>
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Prime Checker &amp; Factorizer</title>
+</head>
+<body>
+    <div id="elm-app"></div>
+
+    <script src="elm.js"></script>
+    <script type="module">
+        const { default: init, Checker } = await import('./pkg/wasm_prime.js');
+        await init();
+
+        const checker = new Checker();
+
+        const app = Elm.Main.init({ node: document.getElementById('elm-app') });
+
+        // --- Main query port: Rust does all the work, returns JSON ---
+        app.ports.query.subscribe(function(input) {
+            const result = checker.query(input);
+            app.ports.queryResult.send(result);
+        });
+
+        // --- Next / previous prime: all logic runs in Rust ---
+        app.ports.findNextPrime.subscribe(function(input) {
+            const result = checker.find_next_prime(input);
+            if (result !== "") app.ports.nextPrimeFound.send(result);
+        });
+
+        app.ports.findPrevPrime.subscribe(function(input) {
+            const result = checker.find_prev_prime(input);
+            if (result !== "") app.ports.prevPrimeFound.send(result);
+        });
+    </script>
+</body>
 </html>
